@@ -1,113 +1,81 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   get_next_line_utils.c                              :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: macbook6 <macbook6@student.42.fr>          +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/11 16:35:31 by macbook6          #+#    #+#             */
+/*   Updated: 2026/12/11 16:35:32 by macbook6         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
 #include "get_next_line.h"
 
-size_t	ft_strlen(const char *s)
+static int	next_byte(int fd, t_gnl_buffer *buffer, char *byte)
 {
+	ssize_t	count;
+
+	if (buffer->left == 0)
+	{
+		count = read(fd, buffer->data, sizeof(buffer->data));
+		if (count <= 0)
+			return ((int)count);
+		buffer->next = 0;
+		buffer->left = (size_t)count;
+	}
+	*byte = buffer->data[buffer->next++];
+	buffer->left--;
+	return (1);
+}
+
+static int	reserve_byte(t_gnl_line *line)
+{
+	char	*data;
+	size_t	capacity;
 	size_t	i;
 
-	i = 0;
-	if (!s)
+	if (line->length + 1 < line->capacity)
+		return (1);
+	if (line->capacity > SIZE_MAX / 2)
 		return (0);
-	while (s[i])
-		i++;
-	return (i);
-}
-
-char	*ft_strchr(const char *s, int c)
-{
-	int	i;
-
+	capacity = line->capacity * 2;
+	if (capacity == 0)
+		capacity = 16;
+	data = malloc(capacity);
+	if (!data)
+		return (0);
 	i = 0;
-	if (!s)
-		return (NULL);
-	if (c == '\0')
-		return ((char *)&s[ft_strlen(s)]);
-	while (s[i])
+	while (i < line->length)
 	{
-		if (s[i] == (char)c)
-			return ((char *)&s[i]);
+		data[i] = line->data[i];
 		i++;
 	}
+	free(line->data);
+	line->data = data;
+	line->capacity = capacity;
+	return (1);
+}
+
+char	*ft_read_line(int fd, t_gnl_buffer *buffer)
+{
+	t_gnl_line	line;
+	char		byte;
+	int			status;
+
+	line = (t_gnl_line){0};
+	status = next_byte(fd, buffer, &byte);
+	while (status > 0 && reserve_byte(&line))
+	{
+		line.data[line.length++] = byte;
+		line.data[line.length] = '\0';
+		if (byte == '\n')
+			return (line.data);
+		status = next_byte(fd, buffer, &byte);
+	}
+	if (status == 0)
+		return (line.data);
+	free(line.data);
+	buffer->left = 0;
 	return (NULL);
-}
-
-char	*ft_strjoin(char *s1, char *s2)
-{
-	size_t	i;
-	size_t	j;
-	char	*str;
-
-	if (!s1)
-	{
-		s1 = (char *)malloc(1 * sizeof(char));
-		s1[0] = '\0';
-	}
-	if (!s1 || !s2)
-		return (NULL);
-	str = malloc(sizeof(char) * ((ft_strlen(s1) + ft_strlen(s2)) + 1));
-	if (str == NULL)
-		return (NULL);
-	i = -1;
-	j = 0;
-	if (s1)
-		while (s1[++i] != '\0')
-			str[i] = s1[i];
-	while (s2[j] != '\0')
-		str[i++] = s2[j++];
-	str[ft_strlen(s1) + ft_strlen(s2)] = '\0';
-	free(s1);
-	return (str);
-}
-
-char	*ft_get_line(char *left_str)
-{
-	int		i;
-	char	*str;
-
-	i = 0;
-	if (!left_str[i])
-		return (NULL);
-	while (left_str[i] && left_str[i] != '\n')
-		i++;
-	str = (char *)malloc(sizeof(char) * (i + 2));
-	if (!str)
-		return (NULL);
-	i = 0;
-	while (left_str[i] && left_str[i] != '\n')
-	{
-		str[i] = left_str[i];
-		i++;
-	}
-	if (left_str[i] == '\n')
-	{
-		str[i] = left_str[i];
-		i++;
-	}
-	str[i] = '\0';
-	return (str);
-}
-
-char	*ft_new_left_str(char *left_str)
-{
-	int		i;
-	int		j;
-	char	*str;
-
-	i = 0;
-	while (left_str[i] && left_str[i] != '\n')
-		i++;
-	if (!left_str[i])
-	{
-		free(left_str);
-		return (NULL);
-	}
-	str = (char *)malloc(sizeof(char) * (ft_strlen(left_str) - i + 1));
-	if (!str)
-		return (NULL);
-	i++;
-	j = 0;
-	while (left_str[i])
-		str[j++] = left_str[i++];
-	str[j] = '\0';
-	free(left_str);
-	return (str);
 }
