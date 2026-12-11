@@ -27,4 +27,4 @@ The result capacity doubles when needed. This keeps total copying linear in the 
 ## Resources
 
 - Linux manual pages for [reading file descriptors](https://man7.org/linux/man-pages/man2/read.2.html) and [allocating and freeing memory](https://man7.org/linux/man-pages/man3/malloc.3.html).
-- Codex reviewed and revised the mandatory implementation and README. It also ran Ubuntu tests for line handling, allocation failures, and memory cleanup.
+- AI helped me manage buffers.
